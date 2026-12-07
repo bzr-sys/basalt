@@ -2,6 +2,8 @@
 
 Linked markdown notes on [Bazaar](https://github.com/bzr-sys/bazaar): folders, `[[wiki links]]` with backlinks, jump to a note (Ctrl K), search, `#tags`, a graph, and sharing a note or folder with contacts. Notes live in each user's own Bazaar account and sync across devices.
 
+Live at https://basalt.bzr-apps.dev. Pushes to `main` deploy it (GitHub Pages, `.github/workflows/deploy.yml`).
+
 ## Develop
 
 ```sh
