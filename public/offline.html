@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#16181b" />
+    <title>Basalt: offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        color: #e6e3de;
+        background: #16181b;
+        text-align: center;
+      }
+      main {
+        padding: 1.5rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 1rem 0 0.5rem;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        color: #9aa0a6;
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        padding: 0.7rem 1.3rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #f08a4b;
+        color: #16181b;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg width="64" height="64" viewBox="0 0 44 44" aria-hidden="true">
+        <polygon points="4,14 9,11 14,14 14,40 4,40" fill="#3A3F46" />
+        <polygon points="17,7 22,4 27,7 27,40 17,40" fill="#F08A4B" />
+        <polygon points="30,11 35,8 40,11 40,40 30,40" fill="#5A616A" />
+      </svg>
+      <h1>You're offline</h1>
+      <p>Basalt needs a connection. It opens again once you're back online.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+    <script>
+      // "online" can fire before requests get through: reload once one does
+      window.addEventListener('online', async () => {
+        for (let i = 0; i < 10; i++) {
+          try {
+            await fetch('/manifest.webmanifest', { cache: 'no-store' })
+            return location.reload()
+          } catch {
+            await new Promise((resolve) => setTimeout(resolve, 1000))
+          }
+        }
+      })
+    </script>
+  </body>
+</html>

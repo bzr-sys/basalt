@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Columnar: dark fine-grained stone, one ember accent */
+@theme {
+  --color-bg: #16181b;
+  --color-panel: #1c1f23;
+  --color-raised: #262a2f;
+  --color-line: #31363c;
+  --color-ink: #e6e3de;
+  --color-muted: #9aa0a6;
+  --color-accent: #f08a4b;
+  --color-accent-soft: #2c2620;
+  --color-accent-ink: #ffb088;
+  --color-danger: #e5675c;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Note text */
+.note-text {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  outline: none;
+  min-height: 50vh;
+  overflow-wrap: anywhere;
+}
+.note-text > * + * {
+  margin-top: 0.75em;
+}
+.note-text h1 {
+  font-size: 1.6em;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.note-text h2 {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.note-text h3 {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+.note-text ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.note-text ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.note-text ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.note-text ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.6em;
+}
+.note-text ul[data-type='taskList'] li > label {
+  margin-top: 0.3em;
+}
+.note-text ul[data-type='taskList'] input {
+  accent-color: var(--color-accent);
+  width: 1em;
+  height: 1em;
+}
+.note-text li[data-checked='true'] > div {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+.note-text blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.note-text code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--color-raised);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.note-text pre {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+}
+.note-text pre code {
+  background: none;
+  padding: 0;
+}
+.note-text a {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+}
+.note-text hr {
+  border-color: var(--color-line);
+}
+.note-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* [[links]] and #tags inside the text */
+.wl {
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.wl.missing {
+  color: var(--color-muted);
+  text-decoration: underline dashed;
+}
+.wl-b {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: #5a616a;
+}
+.tag {
+  color: var(--color-accent-ink);
+  background: var(--color-accent-soft);
+  border-radius: 10px;
+  padding: 0 0.35em;
+  cursor: pointer;
+}
