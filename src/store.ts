@@ -3,18 +3,28 @@ import { defineStore } from 'pinia'
 import {
   GranteeType,
   PermissionType,
-  SendNotification,
   type BazaarContext,
   type Contact,
   type FilterObject,
+  type Link,
   type Permission,
   type SubscribeListener,
   type User
 } from '@bzr/bazaar'
 import { bzr } from '@/bazaar'
-import { keyOf, linksOf, renameLinks, sameTitle, tagsOf, type Note, type NoteDoc } from '@/lib'
+import {
+  folderLabel,
+  keyOf,
+  linksOf,
+  renameLinks,
+  sameTitle,
+  tagsOf,
+  type Note,
+  type NoteDoc
+} from '@/lib'
 
 const NOTES = 'notes'
+const LINK_LIMIT = 10
 
 export type ShareTarget = { kind: 'note'; id: string } | { kind: 'folder'; folder: string }
 
@@ -23,7 +33,7 @@ export function shareFilter(t: ShareTarget): FilterObject {
 }
 
 /** What a grant of mine shares, read back from its filter */
-export function shareTargetOf(p: Permission): ShareTarget | null {
+export function shareTargetOf(p: { filter?: unknown }): ShareTarget | null {
   const f = p.filter as { id?: unknown; folder?: { $startsWith?: unknown } } | undefined
   if (typeof f?.id === 'string') return { kind: 'note', id: f.id }
   if (typeof f?.folder?.$startsWith === 'string')
@@ -195,21 +205,43 @@ export const useNotes = defineStore('notes', () => {
     shares.value = p
   }
 
-  async function share(target: ShareTarget, userId: string, edit: boolean) {
+  const shareTypes = (edit: boolean) =>
+    edit
+      ? [PermissionType.READ, PermissionType.UPDATE, PermissionType.INSERT]
+      : [PermissionType.READ]
+
+  async function share(note: Note, target: ShareTarget, userId: string, edit: boolean) {
+    const what =
+      target.kind === 'folder' ? `the folder ${folderLabel(target.folder)}` : `“${note.title}”`
     await bzr.permissions.create(
       {
         collectionName: NOTES,
         granteeType: GranteeType.USER,
         granteeId: userId,
-        types: edit
-          ? [PermissionType.READ, PermissionType.UPDATE, PermissionType.INSERT]
-          : [PermissionType.READ],
+        types: shareTypes(edit),
         filter: shareFilter(target)
       },
-      { createNotification: true, sendMessage: SendNotification.INVITE_ONLY }
+      {
+        message: `${me.value?.name ?? 'Someone'} shared ${what} with you`.slice(0, 250),
+        path: `/s/${me.value?.id}/${note.id}`
+      }
     )
     await loadSharing()
   }
+
+  /** Links: for people who aren't contacts yet. Each signed-in user who opens one gets access */
+  const listLinks = (): Promise<Link[]> => bzr.permissions.links.list({ collectionName: NOTES })
+
+  function createLink(note: Note, target: ShareTarget, edit: boolean) {
+    const name = target.kind === 'folder' ? folderLabel(target.folder) : note.title
+    return bzr.permissions.links.create(
+      { collectionName: NOTES, types: shareTypes(edit), filter: shareFilter(target) },
+      name.slice(0, 30),
+      LINK_LIMIT
+    )
+  }
+
+  const deleteLink = (linkId: string) => bzr.permissions.links.delete(linkId)
 
   async function unshare(permissionId: string) {
     await bzr.permissions.delete(permissionId)
@@ -249,6 +281,9 @@ export const useNotes = defineStore('notes', () => {
     loadSharing,
     share,
     unshare,
+    listLinks,
+    createLink,
+    deleteLink,
     canEdit,
     canCreateIn
   }

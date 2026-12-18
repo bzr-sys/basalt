@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { PermissionType, type Permission } from '@bzr/bazaar'
+import { PermissionType, type Link, type Permission } from '@bzr/bazaar'
 import { bzr } from '@/bazaar'
 import { folderLabel, type Note } from '@/lib'
 import { shareTargetOf, useNotes, type ShareTarget } from '@/store'
@@ -17,6 +17,10 @@ const busy = ref(false)
 const error = ref('')
 const loaded = ref(false)
 const names = reactive(new Map<string, string>())
+const allLinks = ref<Link[]>([])
+const linkEdit = ref(false)
+const copied = ref('')
+const manual = ref('')
 
 const target = computed<ShareTarget>(() =>
   scope.value === 'folder'
@@ -33,6 +37,9 @@ const current = computed(() =>
     (p): p is Permission & { granteeId: string } =>
       'granteeId' in p && same(shareTargetOf(p), target.value)
   )
+)
+const links = computed(() =>
+  allLinks.value.filter((l) => same(shareTargetOf(l.permission), target.value))
 )
 const people = computed(() =>
   notes.contacts
@@ -65,7 +72,10 @@ async function run(f: () => Promise<unknown>) {
   }
 }
 
-const load = () => run(() => notes.loadSharing()).then(() => (loaded.value = true))
+const load = () =>
+  run(async () => {
+    ;[allLinks.value] = await Promise.all([notes.listLinks(), notes.loadSharing()])
+  }).then(() => (loaded.value = true))
 onMounted(async () => {
   await load()
   // Open on what is already shared: the folder, if only it is
@@ -78,9 +88,34 @@ onMounted(async () => {
 function share() {
   if (!person.value) return
   void run(async () => {
-    await notes.share(target.value, person.value, edit.value)
+    await notes.share(props.note, target.value, person.value, edit.value)
     person.value = ''
   })
+}
+
+function newLink() {
+  void run(async () => {
+    await notes.createLink(props.note, target.value, linkEdit.value)
+    allLinks.value = await notes.listLinks()
+  })
+}
+
+function revoke(link: Link) {
+  void run(async () => {
+    await notes.deleteLink(link.id)
+    allLinks.value = await notes.listLinks()
+  })
+}
+
+async function copy(link: Link) {
+  manual.value = ''
+  try {
+    await navigator.clipboard.writeText(link.url)
+    copied.value = link.id
+    setTimeout(() => (copied.value = ''), 2000)
+  } catch {
+    manual.value = link.url
+  }
 }
 
 function findPeople() {
@@ -189,6 +224,64 @@ function findPeople() {
           Find people on Bazaar
         </button>
       </form>
+
+      <section class="flex flex-col gap-2">
+        <h3 class="text-xs font-bold tracking-wider text-muted uppercase">Share a link</h3>
+        <p class="text-sm text-muted">
+          For people who aren’t your contacts yet. Anyone signed in to Bazaar who opens it gets
+          access.
+        </p>
+        <ul v-if="links.length" class="flex flex-col gap-1">
+          <li v-for="l in links" :key="l.id" class="flex min-h-11 flex-wrap items-center gap-x-3">
+            <span class="min-w-0 flex-1 text-sm"
+              >{{ l.permission.types.includes(PermissionType.UPDATE) ? 'Can edit' : 'Can read' }} ·
+              {{ l.users.length }} of {{ l.limit }} used</span
+            >
+            <button
+              type="button"
+              class="h-9 rounded-md px-2 text-sm font-bold text-accent hover:bg-raised"
+              @click="copy(l)"
+            >
+              {{ copied === l.id ? 'Copied' : 'Copy' }}
+            </button>
+            <button
+              type="button"
+              class="h-9 rounded-md px-2 text-sm text-danger hover:bg-raised"
+              :disabled="busy"
+              @click="revoke(l)"
+            >
+              Revoke
+            </button>
+          </li>
+        </ul>
+        <input
+          v-if="manual"
+          :value="manual"
+          readonly
+          class="h-11 rounded-lg border border-line bg-bg px-3 text-sm"
+          aria-label="Link, copy it from here"
+          @focus="($event.target as HTMLInputElement).select()"
+        />
+        <div class="flex gap-2">
+          <label for="link-access" class="sr-only">Access for the link</label>
+          <select
+            id="link-access"
+            v-model="linkEdit"
+            class="h-11 flex-1 rounded-lg border border-line bg-bg px-3"
+          >
+            <option :value="false">Can read</option>
+            <option :value="true">Can edit</option>
+          </select>
+          <button
+            type="button"
+            class="h-11 rounded-lg border border-line px-5 font-bold disabled:opacity-50"
+            :disabled="busy"
+            @click="newLink"
+          >
+            Create link
+          </button>
+        </div>
+      </section>
 
       <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
       <p class="text-xs text-muted">
